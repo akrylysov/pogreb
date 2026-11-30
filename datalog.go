@@ -149,14 +149,14 @@ func (dl *datalog) removeSegment(seg *segment) error {
 		return err
 	}
 
-	// Remove segment meta from FS.
-	metaName := seg.name + segmentExt
-	if err := dl.opts.FileSystem.Remove(metaName); err != nil && !os.IsNotExist(err) {
+	// Remove segment from FS.
+	if err := dl.opts.FileSystem.Remove(seg.name); err != nil {
 		return err
 	}
 
-	// Remove segment from FS.
-	if err := dl.opts.FileSystem.Remove(seg.name); err != nil {
+	// Remove segment meta from FS.
+	metaName := seg.name + metaExt
+	if err := dl.opts.FileSystem.Remove(metaName); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 
