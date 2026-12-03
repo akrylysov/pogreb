@@ -310,6 +310,40 @@ func TestDataRecycle(t *testing.T) {
 	assert.Nil(t, db.Close())
 }
 
+// TestPutAfterDeleteInBucketChain deletes key a from a full bucket that has an overflow bucket, then overwrites key b
+// stored in the overflow bucket. The overwrite must replace b's existing slot rather than take the slot a left, or
+// deleting b afterwards leaves its old value readable.
+func TestPutAfterDeleteInBucketChain(t *testing.T) {
+	db, err := createTestDB(nil)
+	assert.Nil(t, err)
+
+	// Keys whose hash has its low 8 bits clear stay in bucket 0 through the few splits this test causes, so they fill
+	// bucket 0 and continue in an overflow bucket.
+	var keys [][]byte
+	for i := 0; len(keys) < slotsPerBucket+5; i++ {
+		key := []byte(fmt.Sprintf("key-%d", i))
+		if db.hash(key)&0xff == 0 {
+			keys = append(keys, key)
+		}
+	}
+	for _, key := range keys {
+		assert.Nil(t, db.Put(key, []byte("old")))
+	}
+
+	// a is in the full bucket 0, b in the overflow bucket after it.
+	a, b := keys[0], keys[len(keys)-1]
+	assert.Nil(t, db.Delete(a))
+	assert.Nil(t, db.Put(b, []byte("new")))
+	assert.Equal(t, uint32(len(keys)-1), db.Count())
+
+	assert.Nil(t, db.Delete(b))
+	has, err := db.Has(b)
+	assert.Nil(t, err)
+	assert.Equal(t, false, has)
+	assert.Equal(t, uint32(len(keys)-2), db.Count())
+	assert.Nil(t, db.Close())
+}
+
 func TestClose(t *testing.T) {
 	db, err := createTestDB(nil)
 	assert.Nil(t, err)
