@@ -1,6 +1,7 @@
 package pogreb
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/akrylysov/pogreb/fs"
 	"github.com/akrylysov/pogreb/internal/assert"
 )
 
@@ -245,6 +247,85 @@ func TestCompaction(t *testing.T) {
 		db.mu.Unlock()
 		wg.Wait()
 	})
+}
+
+// createClosedTestDBWithStaleSegment creates and closes a DB whose first segment holds only overwritten records.
+func createClosedTestDBWithStaleSegment(t *testing.T, opts *Options) {
+	db, err := createTestDB(opts)
+	assert.Nil(t, err)
+	for i := 0; i < 2; i++ {
+		for j := byte(0); j < 42; j++ {
+			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
+		}
+	}
+	// Closing the DB writes a meta file for each segment.
+	assert.Nil(t, db.Close())
+	assert.Equal(t, true, fileExists(filepath.Join(testDBName, segmentName(0, 1))))
+	assert.Equal(t, true, fileExists(filepath.Join(testDBName, segmentMetaName(0, 1))))
+}
+
+func verifyTestDBKeys(t *testing.T, opts *Options) {
+	db, err := Open(testDBName, opts)
+	assert.Nil(t, err)
+	for j := byte(0); j < 42; j++ {
+		v, err := db.Get([]byte{j})
+		assert.Nil(t, err)
+		assert.Equal(t, []byte{j}, v)
+	}
+	assert.Nil(t, db.Close())
+}
+
+func TestCompactionAfterReopen(t *testing.T) {
+	opts := &Options{
+		maxSegmentSize:             1024,
+		compactionMinSegmentSize:   520,
+		compactionMinFragmentation: 0.02,
+	}
+	createClosedTestDBWithStaleSegment(t, opts)
+
+	db, err := Open(testDBName, opts)
+	assert.Nil(t, err)
+	cr, err := db.Compact()
+	assert.Nil(t, err)
+	assert.Equal(t, CompactionResult{CompactedSegments: 1, ReclaimedRecords: 42, ReclaimedBytes: 504}, cr)
+	assert.Nil(t, db.Close())
+
+	assert.Equal(t, false, fileExists(filepath.Join(testDBName, segmentName(0, 1))))
+	assert.Equal(t, false, fileExists(filepath.Join(testDBName, segmentMetaName(0, 1))))
+	verifyTestDBKeys(t, opts)
+}
+
+// segmentRemoveErrorFS fails to remove segment files.
+type segmentRemoveErrorFS struct {
+	fs.FileSystem
+}
+
+func (fsys segmentRemoveErrorFS) Remove(name string) error {
+	if filepath.Ext(name) == segmentExt {
+		return os.ErrPermission
+	}
+	return fsys.FileSystem.Remove(name)
+}
+
+func TestCompactionSegmentRemoveError(t *testing.T) {
+	opts := &Options{
+		maxSegmentSize:             1024,
+		compactionMinSegmentSize:   520,
+		compactionMinFragmentation: 0.02,
+	}
+	createClosedTestDBWithStaleSegment(t, opts)
+
+	failOpts := *opts
+	failOpts.FileSystem = segmentRemoveErrorFS{FileSystem: opts.FileSystem}
+	db, err := Open(testDBName, &failOpts)
+	assert.Nil(t, err)
+	_, err = db.Compact()
+	assert.Equal(t, true, errors.Is(err, os.ErrPermission))
+	assert.Nil(t, db.Close())
+
+	assert.Equal(t, true, fileExists(filepath.Join(testDBName, segmentName(0, 1))))
+	assert.Equal(t, true, fileExists(filepath.Join(testDBName, segmentMetaName(0, 1))))
+	verifyTestDBKeys(t, opts)
 }
 
 func TestBackgroundCompaction(t *testing.T) {
