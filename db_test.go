@@ -65,12 +65,15 @@ func appendFile(path string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	if _, err = f.Seek(0, io.SeekEnd); err != nil {
+		_ = f.Close()
 		return err
 	}
-	_, err = f.Write(data)
-	return err
+	if _, err = f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func align512(n uint32) uint32 {
@@ -407,7 +410,7 @@ func TestWordsDict(t *testing.T) {
 	if err != nil {
 		t.Skip("words file not found")
 	}
-	defer fwords.Close()
+	defer func() { _ = fwords.Close() }()
 	db, err := createTestDB(nil)
 	assert.Nil(t, err)
 	scanner := bufio.NewScanner(fwords)

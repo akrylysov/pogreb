@@ -11,7 +11,7 @@ func readGobFile(fsys fs.FileSystem, name string, v interface{}) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	dec := gob.NewDecoder(f)
 	return dec.Decode(v)
 }
@@ -21,7 +21,10 @@ func writeGobFile(fsys fs.FileSystem, name string, v interface{}) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	enc := gob.NewEncoder(f)
-	return enc.Encode(v)
+	if err := enc.Encode(v); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }

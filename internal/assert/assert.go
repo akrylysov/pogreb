@@ -19,7 +19,7 @@ var nillableKinds = map[reflect.Kind]bool{
 	reflect.Chan:          true,
 	reflect.Func:          true,
 	reflect.Map:           true,
-	reflect.Ptr:           true,
+	reflect.Pointer:       true,
 	reflect.UnsafePointer: true,
 	reflect.Interface:     true,
 	reflect.Slice:         true,

@@ -12,7 +12,11 @@ func Example() {
 		log.Fatal(err)
 		return
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Fatal(err)
+		}
+	}()
 
 	// Insert a new key-value pair.
 	if err := db.Put([]byte("testKey"), []byte("testValue")); err != nil {
