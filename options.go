@@ -26,7 +26,7 @@ type Options struct {
 	//
 	// Default: fs.OSMMap.
 	FileSystem fs.FileSystem
-	rootFS fs.FileSystem
+	rootFS     fs.FileSystem
 
 	maxSegmentSize             uint32
 	compactionMinSegmentSize   uint32

@@ -3,9 +3,6 @@ package pogreb
 import (
 	"os"
 	"path/filepath"
-	"runtime"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -222,28 +219,22 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("busy error", func(t *testing.T, db *DB) {
-		wg := sync.WaitGroup{}
-		wg.Add(1)
+		errs := make(chan error, 2)
+		// The compaction is blocked until we unlock the mutex.
 		db.mu.Lock()
-		var goroutineRunning int32
-		go func() {
-			// The compaction is blocked until we unlock the mutex.
-			defer wg.Done()
-			atomic.StoreInt32(&goroutineRunning, 1)
-			_, err := db.Compact()
-			assert.Nil(t, err)
-		}()
-		// Make sure the compaction goroutine is running.
-		// It's unlikely, but still possible the compaction goroutine doesn't reach the maintenance
-		// lock, which makes the test flaky.
-		runtime.Gosched()
-		assert.CompleteWithin(t, time.Minute, func() bool {
-			return atomic.LoadInt32(&goroutineRunning) == 1
-		})
-		_, err := db.Compact()
-		assert.Equal(t, errBusy, err)
+		// Start two compactions.
+		// One takes the maintenance lock and waits for db.mu.
+		// Second tries acquiring already taken maintenance lock and returns errBusy.
+		for i := 0; i < 2; i++ {
+			go func() {
+				_, err := db.Compact()
+				errs <- err
+			}()
+		}
+		assert.Equal(t, errBusy, <-errs)
+		// Let the waiting compaction finish.
 		db.mu.Unlock()
-		wg.Wait()
+		assert.Nil(t, <-errs)
 	})
 }
 
