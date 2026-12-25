@@ -160,6 +160,9 @@ func (idx *index) get(hash uint32, matchKey matchKeyFunc) error {
 
 func (idx *index) findInsertionBucket(newSlot slot, matchKey matchKeyFunc) (*slotWriter, bool, error) {
 	sw := &slotWriter{}
+	// A delete can leave an empty slot in a bucket that is followed by more buckets in the chain. The key may be stored
+	// in one of those, so the whole chain is searched before the first empty slot is used.
+	var empty *slotWriter
 	it := idx.newBucketIterator(idx.bucketIndex(newSlot.hash))
 	for {
 		b, err := it.next()
@@ -174,9 +177,11 @@ func (idx *index) findInsertionBucket(newSlot slot, matchKey matchKeyFunc) (*slo
 		for i = 0; i < slotsPerBucket; i++ {
 			sl := b.slots[i]
 			if sl.offset == 0 {
-				// Found an empty slot.
-				sw.slotIdx = i
-				return sw, false, nil
+				// Found an empty slot. The rest of the bucket is empty too.
+				if empty == nil {
+					empty = &slotWriter{bucket: &b, slotIdx: i}
+				}
+				break
 			}
 			if newSlot.hash != sl.hash {
 				continue
@@ -194,6 +199,9 @@ func (idx *index) findInsertionBucket(newSlot slot, matchKey matchKeyFunc) (*slo
 		}
 		if b.next == 0 {
 			// No more buckets in the chain.
+			if empty != nil {
+				return empty, false, nil
+			}
 			sw.slotIdx = i
 			return sw, false, nil
 		}
