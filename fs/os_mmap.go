@@ -136,10 +136,7 @@ func (f *osMMapFile) mremap() error {
 	}
 
 	if mmapSize == 0 {
-		mmapSize = initialMmapSize
-		if mmapSize < f.size {
-			mmapSize = f.size
-		}
+		mmapSize = max(initialMmapSize, f.size)
 	} else {
 		if err := f.munmap(); err != nil {
 			return err

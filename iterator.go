@@ -1,6 +1,7 @@
 package pogreb
 
 import (
+	"bytes"
 	"errors"
 	"sync"
 )
@@ -32,7 +33,7 @@ func (it *ItemIterator) fetchItems(nextBucketIdx uint32) error {
 		if err != nil {
 			return err
 		}
-		for i := 0; i < slotsPerBucket; i++ {
+		for i := range slotsPerBucket {
 			sl := b.slots[i]
 			if sl.offset == 0 {
 				// No more items in the bucket.
@@ -42,8 +43,8 @@ func (it *ItemIterator) fetchItems(nextBucketIdx uint32) error {
 			if err != nil {
 				return err
 			}
-			key = cloneBytes(key)
-			value = cloneBytes(value)
+			key = bytes.Clone(key)
+			value = bytes.Clone(value)
 			it.queue = append(it.queue, item{key: key, value: value})
 		}
 	}

@@ -1,7 +1,7 @@
 package pogreb
 
 import (
-	"github.com/akrylysov/pogreb/internal/errors"
+	"fmt"
 )
 
 // promoteRecord writes the record to the current segment if the index still points to the record.
@@ -19,7 +19,7 @@ func (db *DB) promoteRecord(rec record) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		for i := 0; i < slotsPerBucket; i++ {
+		for i := range slotsPerBucket {
 			sl := b.slots[i]
 
 			// No more slots in the bucket.
@@ -147,7 +147,7 @@ func (db *DB) Compact() (CompactionResult, error) {
 	for _, seg := range segments {
 		segcr, err := db.compact(seg)
 		if err != nil {
-			return cr, errors.Wrapf(err, "compacting segment %s", seg.name)
+			return cr, fmt.Errorf("compacting segment %s: %w", seg.name, err)
 		}
 		cr.CompactedSegments++
 		cr.ReclaimedRecords += segcr.ReclaimedRecords

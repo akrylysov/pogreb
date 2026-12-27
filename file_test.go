@@ -102,7 +102,7 @@ func (m *errfile) IsDir() bool {
 	return false
 }
 
-func (m *errfile) Sys() interface{} {
+func (m *errfile) Sys() any {
 	return errfileError
 }
 

@@ -201,7 +201,7 @@ func (f *memFile) IsDir() bool {
 	return false
 }
 
-func (f *memFile) Sys() interface{} {
+func (f *memFile) Sys() any {
 	return nil
 }
 

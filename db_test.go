@@ -188,7 +188,7 @@ func fullTest(t *testing.T, getFunc func(db *DB, key []byte) ([]byte, error)) {
 	verifyKeysAndClose := func(valueOffset uint8) {
 		t.Helper()
 		assert.Equal(t, uint32(255), db.Count())
-		for i = 0; i < n; i++ {
+		for i = range n {
 			if has, err := db.Has([]byte{i}); !has || err != nil {
 				t.Fatal(has, err)
 			}
@@ -238,7 +238,7 @@ func fullTest(t *testing.T, getFunc func(db *DB, key []byte) ([]byte, error)) {
 	for i = 0; i < n; i++ {
 		assert.Nil(t, db.Delete([]byte{i}))
 	}
-	for i = 0; i < n; i++ {
+	for i = range n {
 		if has, err := db.Has([]byte{i}); has || err != nil {
 			t.Fatal(has, err)
 		}
@@ -519,7 +519,7 @@ func BenchmarkBucket_UnmarshalBinary(b *testing.B) {
 	testBucket := bucket{
 		slots: [slotsPerBucket]slot{},
 	}
-	for i := 0; i < slotsPerBucket; i++ {
+	for i := range slotsPerBucket {
 		testBucket.slots[i].hash = uint32(i)
 		testBucket.slots[i].keySize = uint16(i + 1)
 		testBucket.slots[i].valueSize = uint32(i + 17)
