@@ -407,6 +407,9 @@ func (db *DB) Metrics() *Metrics {
 
 // FileSize returns the total size of the disk storage used by the DB.
 func (db *DB) FileSize() (int64, error) {
+	// Prevent compaction from removing files between listing the directory and reading the file sizes.
+	db.mu.RLock()
+	defer db.mu.RUnlock()
 	var size int64
 	files, err := db.opts.FileSystem.ReadDir(".")
 	if err != nil {

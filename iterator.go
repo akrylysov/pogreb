@@ -15,6 +15,7 @@ type item struct {
 }
 
 // ItemIterator is an iterator over DB key-value pairs. It iterates the items in an unspecified order.
+// The same key can be returned more than once if the DB is modified during the iteration.
 type ItemIterator struct {
 	db            *DB
 	nextBucketIdx uint32

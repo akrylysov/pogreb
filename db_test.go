@@ -26,8 +26,11 @@ var (
 	testFS fs.FileSystem
 )
 
+var randSeed = flag.Int64("pogreb.randseed", time.Now().UnixNano(), "random seed for tests")
+
 func TestMain(m *testing.M) {
 	flag.Parse()
+	fmt.Printf("-pogreb.randseed=%d\n", *randSeed)
 	if !testing.Verbose() {
 		SetLogger(log.New(io.Discard, "", 0))
 	}

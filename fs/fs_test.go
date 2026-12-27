@@ -325,6 +325,10 @@ func testFS(t *testing.T, fsys FileSystem) {
 		for _, fi := range fis {
 			if fi.Name() == "test2" {
 				hasTestFile = true
+				// Info works on closed files.
+				info, err := fi.Info()
+				assert.Nil(t, err)
+				assert.Equal(t, int64(0), info.Size())
 			}
 		}
 		assert.Equal(t, true, hasTestFile)

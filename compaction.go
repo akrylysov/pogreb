@@ -56,10 +56,6 @@ type CompactionResult struct {
 func (db *DB) compact(sourceSeg *segment) (CompactionResult, error) {
 	cr := CompactionResult{}
 
-	db.mu.Lock()
-	sourceSeg.meta.Full = true // Prevent writes to the compacted file.
-	db.mu.Unlock()
-
 	it, err := newSegmentIterator(sourceSeg)
 	if err != nil {
 		return cr, err
@@ -140,9 +136,14 @@ func (db *DB) Compact() (CompactionResult, error) {
 		db.maintenanceMu.Unlock()
 	}()
 
-	db.mu.RLock()
+	// Picking segments and marking them as full must be atomic. A delete record written to a picked segment would be
+	// discarded, while an older segment that wasn't picked can still hold the deleted value.
+	db.mu.Lock()
 	segments := db.pickForCompaction()
-	db.mu.RUnlock()
+	for _, seg := range segments {
+		seg.meta.Full = true // Prevent writes to the compacted file.
+	}
+	db.mu.Unlock()
 
 	for _, seg := range segments {
 		segcr, err := db.compact(seg)
