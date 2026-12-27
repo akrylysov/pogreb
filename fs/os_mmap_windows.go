@@ -1,5 +1,4 @@
 //go:build windows
-// +build windows
 
 package fs
 
@@ -21,7 +20,7 @@ func mmap(f *os.File, fileSize int64, mappingSize int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	data := (*[maxMmapSize]byte)(unsafe.Pointer(ptr))[:size]
+	data := unsafe.Slice((*byte)(unsafe.Pointer(ptr)), size)
 	return data, nil
 }
 

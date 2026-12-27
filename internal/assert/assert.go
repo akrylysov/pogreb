@@ -7,7 +7,7 @@ import (
 )
 
 // Equal fails the test when expected is not equal to actual.
-func Equal(t testing.TB, expected interface{}, actual interface{}) {
+func Equal(t testing.TB, expected any, actual any) {
 	if !reflect.DeepEqual(expected, actual) {
 		t.Helper()
 		t.Fatalf("expected %+v; got %+v", expected, actual)
@@ -26,7 +26,7 @@ var nillableKinds = map[reflect.Kind]bool{
 }
 
 // Nil fails the test when obj is not nil.
-func Nil(t testing.TB, obj interface{}) {
+func Nil(t testing.TB, obj any) {
 	if obj == nil {
 		return
 	}
@@ -38,7 +38,7 @@ func Nil(t testing.TB, obj interface{}) {
 }
 
 // NotNil fails the test when obj is nil.
-func NotNil(t testing.TB, obj interface{}) {
+func NotNil(t testing.TB, obj any) {
 	val := reflect.ValueOf(obj)
 	if obj == nil || (nillableKinds[val.Kind()] && val.IsNil()) {
 		t.Helper()
@@ -64,7 +64,7 @@ func CompleteWithin(t testing.TB, waitDur time.Duration, cond func() bool) {
 // Panic fails the test when the test doesn't panic with the expected message.
 func Panic(t testing.TB, expectedMessage string, f func()) {
 	t.Helper()
-	var message interface{}
+	var message any
 	func() {
 		defer func() {
 			message = recover()

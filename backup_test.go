@@ -45,7 +45,7 @@ func TestBackup(t *testing.T) {
 	})
 
 	run("multiple segments", func(t *testing.T, db *DB) {
-		for i := byte(0); i < 100; i++ {
+		for i := range byte(100) {
 			assert.Nil(t, db.Put([]byte{i}, []byte{i}))
 		}
 		assert.Equal(t, 3, countSegments(t, db))
@@ -53,7 +53,7 @@ func TestBackup(t *testing.T) {
 		db2, err := Open(testDBBackupName, opts)
 		assert.Equal(t, 3, countSegments(t, db2))
 		assert.Nil(t, err)
-		for i := byte(0); i < 100; i++ {
+		for i := range byte(100) {
 			v, err := db2.Get([]byte{i})
 			assert.Nil(t, err)
 			assert.Equal(t, []byte{i}, v)

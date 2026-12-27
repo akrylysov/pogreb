@@ -1,7 +1,8 @@
 package pogreb
 
 import (
-	"github.com/akrylysov/pogreb/internal/errors"
+	"errors"
+	"fmt"
 )
 
 const (
@@ -40,12 +41,12 @@ type matchKeyFunc func(slot) (bool, error)
 func openIndex(opts *Options) (*index, error) {
 	main, err := openFile(opts.FileSystem, indexMainName, openFileFlags{})
 	if err != nil {
-		return nil, errors.Wrap(err, "opening main index")
+		return nil, fmt.Errorf("opening main index: %w", err)
 	}
 	overflow, err := openFile(opts.FileSystem, indexOverflowName, openFileFlags{})
 	if err != nil {
 		_ = main.Close()
-		return nil, errors.Wrap(err, "opening overflow index")
+		return nil, fmt.Errorf("opening overflow index: %w", err)
 	}
 	idx := &index{
 		opts:       opts,
@@ -63,7 +64,7 @@ func openIndex(opts *Options) (*index, error) {
 	} else if err := idx.readMeta(); err != nil {
 		_ = main.Close()
 		_ = overflow.Close()
-		return nil, errors.Wrap(err, "opening index meta")
+		return nil, fmt.Errorf("opening index meta: %w", err)
 	}
 	return idx, nil
 }
@@ -142,7 +143,7 @@ func (idx *index) get(hash uint32, matchKey matchKeyFunc) error {
 		if err != nil {
 			return err
 		}
-		for i := 0; i < slotsPerBucket; i++ {
+		for i := range slotsPerBucket {
 			sl := b.slots[i]
 			// No more slots in the bucket.
 			if sl.offset == 0 {
@@ -244,7 +245,7 @@ func (idx *index) delete(hash uint32, matchKey matchKeyFunc) error {
 		if err != nil {
 			return err
 		}
-		for i := 0; i < slotsPerBucket; i++ {
+		for i := range slotsPerBucket {
 			sl := b.slots[i]
 			if sl.offset == 0 {
 				break
@@ -320,7 +321,7 @@ func (idx *index) split() error {
 		if err != nil {
 			return err
 		}
-		for j := 0; j < slotsPerBucket; j++ {
+		for j := range slotsPerBucket {
 			sl := b.slots[j]
 			if sl.offset == 0 {
 				break

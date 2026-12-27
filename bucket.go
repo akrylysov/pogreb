@@ -38,7 +38,7 @@ type bucketHandle struct {
 func (b bucket) MarshalBinary() ([]byte, error) {
 	buf := make([]byte, bucketSize)
 	data := buf
-	for i := 0; i < slotsPerBucket; i++ {
+	for i := range slotsPerBucket {
 		sl := b.slots[i]
 		binary.LittleEndian.PutUint32(buf[:4], sl.hash)
 		binary.LittleEndian.PutUint16(buf[4:6], sl.segmentID)
@@ -52,7 +52,7 @@ func (b bucket) MarshalBinary() ([]byte, error) {
 }
 
 func (b *bucket) UnmarshalBinary(data []byte) error {
-	for i := 0; i < slotsPerBucket; i++ {
+	for i := range slotsPerBucket {
 		_ = data[16] // bounds check hint to compiler; see golang.org/issue/14808
 		b.slots[i].hash = binary.LittleEndian.Uint32(data[:4])
 		b.slots[i].segmentID = binary.LittleEndian.Uint16(data[4:6])

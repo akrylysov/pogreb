@@ -58,7 +58,7 @@ func TestCompaction(t *testing.T) {
 
 	run("compact only segment", func(t *testing.T, db *DB) {
 		// Write items and then overwrite them on the second iteration.
-		for j := 0; j < 10; j++ {
+		for range 10 {
 			assert.Nil(t, db.Put([]byte{0}, []byte{0}))
 		}
 		assert.Equal(t, 1, countSegments(t, db))
@@ -76,8 +76,8 @@ func TestCompaction(t *testing.T) {
 
 	run("compact entire segment", func(t *testing.T, db *DB) {
 		// Write items and then overwrite them on the second iteration.
-		for i := 0; i < 2; i++ {
-			for j := byte(0); j < maxItemsPerFile; j++ {
+		for range 2 {
+			for j := range maxItemsPerFile {
 				assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 			}
 		}
@@ -93,10 +93,10 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("compact part of segment", func(t *testing.T, db *DB) {
-		for j := byte(0); j < maxItemsPerFile; j++ {
+		for j := range maxItemsPerFile {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
-		for i := byte(0); i < 40; i++ {
+		for i := range byte(40) {
 			assert.Nil(t, db.Put([]byte{i}, []byte{i}))
 		}
 		assert.Equal(t, 2, countSegments(t, db))
@@ -111,8 +111,8 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("compact multiple segments", func(t *testing.T, db *DB) {
-		for i := 0; i < 4; i++ {
-			for j := byte(0); j < maxItemsPerFile; j++ {
+		for range 4 {
+			for j := range maxItemsPerFile {
 				assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 			}
 		}
@@ -124,7 +124,7 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("zero deleted bytes", func(t *testing.T, db *DB) {
-		for i := byte(0); i < maxItemsPerFile; i++ {
+		for i := range maxItemsPerFile {
 			assert.Nil(t, db.Put([]byte{i}, []byte{i}))
 		}
 		assert.Equal(t, 1, countSegments(t, db))
@@ -137,7 +137,7 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("below threshold", func(t *testing.T, db *DB) {
-		for j := byte(0); j < maxItemsPerFile; j++ {
+		for j := range maxItemsPerFile {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
 		assert.Nil(t, db.Put([]byte{0}, []byte{0}))
@@ -151,7 +151,7 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("above threshold", func(t *testing.T, db *DB) {
-		for j := byte(0); j < maxItemsPerFile; j++ {
+		for j := range maxItemsPerFile {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
 		assert.Nil(t, db.Put([]byte{0}, []byte{0}))
@@ -167,7 +167,7 @@ func TestCompaction(t *testing.T) {
 
 	run("compact single segment in the middle: puts", func(t *testing.T, db *DB) {
 		// Write two segments.
-		for j := byte(0); j < maxItemsPerFile*2; j++ {
+		for j := range maxItemsPerFile * 2 {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
 		// Overwrite second segment items.
@@ -182,7 +182,7 @@ func TestCompaction(t *testing.T) {
 	})
 
 	run("compact single segment in the middle: deletes", func(t *testing.T, db *DB) {
-		for j := byte(0); j < (maxItemsPerFile*2)-1; j++ {
+		for j := range (maxItemsPerFile * 2) - 1 {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
 		assert.Nil(t, db.Delete([]byte{maxItemsPerFile}))
@@ -202,11 +202,11 @@ func TestCompaction(t *testing.T) {
 
 	run("delete and compact all segments", func(t *testing.T, db *DB) {
 		// Write items.
-		for i := byte(0); i < maxItemsPerFile; i++ {
+		for i := range maxItemsPerFile {
 			assert.Nil(t, db.Put([]byte{i}, []byte{i}))
 		}
 		// Delete items.
-		for i := byte(0); i < maxItemsPerFile; i++ {
+		for i := range maxItemsPerFile {
 			assert.Nil(t, db.Delete([]byte{i}))
 		}
 		assert.Equal(t, 2, countSegments(t, db))
@@ -227,7 +227,7 @@ func TestCompaction(t *testing.T) {
 		// Start two compactions.
 		// One takes the maintenance lock and waits for db.mu.
 		// Second tries acquiring already taken maintenance lock and returns errBusy.
-		for i := 0; i < 2; i++ {
+		for range 2 {
 			go func() {
 				_, err := db.Compact()
 				errs <- err
@@ -244,8 +244,8 @@ func TestCompaction(t *testing.T) {
 func createClosedTestDBWithStaleSegment(t *testing.T, opts *Options) {
 	db, err := createTestDB(opts)
 	assert.Nil(t, err)
-	for i := 0; i < 2; i++ {
-		for j := byte(0); j < 42; j++ {
+	for range 2 {
+		for j := range byte(42) {
 			assert.Nil(t, db.Put([]byte{j}, []byte{j}))
 		}
 	}
@@ -258,7 +258,7 @@ func createClosedTestDBWithStaleSegment(t *testing.T, opts *Options) {
 func verifyTestDBKeys(t *testing.T, opts *Options) {
 	db, err := Open(testDBName, opts)
 	assert.Nil(t, err)
-	for j := byte(0); j < 42; j++ {
+	for j := range byte(42) {
 		v, err := db.Get([]byte{j})
 		assert.Nil(t, err)
 		assert.Equal(t, []byte{j}, v)
@@ -331,7 +331,7 @@ func TestBackgroundCompaction(t *testing.T) {
 	db, err := createTestDB(opts)
 	assert.Nil(t, err)
 
-	for i := 0; i < 128; i++ {
+	for range 128 {
 		if err := db.Put([]byte{1}, []byte{1}); err != nil {
 			t.Fatal(err)
 		}

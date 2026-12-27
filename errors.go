@@ -1,7 +1,7 @@
 package pogreb
 
 import (
-	"github.com/akrylysov/pogreb/internal/errors"
+	"errors"
 )
 
 var (

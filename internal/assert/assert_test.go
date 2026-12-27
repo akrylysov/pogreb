@@ -9,8 +9,8 @@ import (
 
 func TestEqual(t *testing.T) {
 	testCases := []struct {
-		first          interface{}
-		second         interface{}
+		first          any
+		second         any
 		expectedFailed bool
 	}{
 		{
@@ -91,7 +91,7 @@ func TestNil(t *testing.T) {
 	var nilSlice []string
 
 	testCases := []struct {
-		obj   interface{}
+		obj   any
 		isNil bool
 	}{
 		{

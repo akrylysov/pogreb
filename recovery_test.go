@@ -92,7 +92,7 @@ func TestRecovery(t *testing.T) {
 			db, err = Open(testDBName, opts)
 			assert.Nil(t, err)
 			assert.Equal(t, uint32(128), db.Count())
-			for i = 0; i < 128; i++ {
+			for i = range 128 {
 				v, err := db.Get([]byte{i})
 				assert.Nil(t, err)
 				assert.Equal(t, []byte{i}, v)
@@ -135,7 +135,7 @@ func TestRecoveryCompaction(t *testing.T) {
 	assert.Nil(t, err)
 
 	// Fill file 0.
-	for i := 0; i < 41; i++ {
+	for range 41 {
 		assert.Nil(t, db.Put([]byte{0}, []byte{0}))
 	}
 	assert.Nil(t, db.Put([]byte{1}, []byte{1}))
@@ -154,12 +154,12 @@ func TestRecoveryCompaction(t *testing.T) {
 	assert.Equal(t, &segmentMeta{PutRecords: 3, DeletedKeys: 1, DeletedBytes: 12}, db.datalog.segments[1].meta)
 
 	// Fill file 1.
-	for i := 0; i < 40; i++ {
+	for range 40 {
 		assert.Nil(t, db.Put([]byte{1}, []byte{2}))
 	}
 
 	// Fill file 0.
-	for i := 0; i < 42; i++ {
+	for range 42 {
 		assert.Nil(t, db.Put([]byte{1}, []byte{2}))
 	}
 	// Write to file 2.

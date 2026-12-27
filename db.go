@@ -3,13 +3,13 @@ package pogreb
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"math"
 	"os"
 	"sync"
 	"time"
 
 	"github.com/akrylysov/pogreb/fs"
-	"github.com/akrylysov/pogreb/internal/errors"
 	"github.com/akrylysov/pogreb/internal/hash"
 )
 
@@ -62,7 +62,7 @@ func Open(path string, opts *Options) (*DB, error) {
 		if err == os.ErrExist {
 			err = errLocked
 		}
-		return nil, errors.Wrap(err, "creating lock file")
+		return nil, fmt.Errorf("creating lock file: %w", err)
 	}
 
 	if acquiredExistingLock {
@@ -76,12 +76,12 @@ func Open(path string, opts *Options) (*DB, error) {
 
 	index, err := openIndex(opts)
 	if err != nil {
-		return nil, errors.Wrap(err, "opening index")
+		return nil, fmt.Errorf("opening index: %w", err)
 	}
 
 	datalog, err := openDatalog(opts)
 	if err != nil {
-		return nil, errors.Wrap(err, "opening datalog")
+		return nil, fmt.Errorf("opening datalog: %w", err)
 	}
 
 	db := &DB{
@@ -101,13 +101,13 @@ func Open(path string, opts *Options) (*DB, error) {
 		db.hashSeed = seed
 	} else {
 		if err := db.readMeta(); err != nil {
-			return nil, errors.Wrap(err, "reading db meta")
+			return nil, fmt.Errorf("reading db meta: %w", err)
 		}
 	}
 
 	if acquiredExistingLock {
 		if err := db.recover(); err != nil {
-			return nil, errors.Wrap(err, "recovering")
+			return nil, fmt.Errorf("recovering: %w", err)
 		}
 	}
 
@@ -116,12 +116,6 @@ func Open(path string, opts *Options) (*DB, error) {
 	}
 
 	return db, nil
-}
-
-func cloneBytes(src []byte) []byte {
-	dst := make([]byte, len(src))
-	copy(dst, src)
-	return dst
 }
 
 func (db *DB) writeMeta() error {
@@ -203,7 +197,7 @@ func (db *DB) Get(key []byte) ([]byte, error) {
 			return true, err
 		}
 		if bytes.Equal(key, slKey) {
-			retValue = cloneBytes(value)
+			retValue = bytes.Clone(value)
 			return true, nil
 		}
 		db.metrics.HashCollisions.Add(1)

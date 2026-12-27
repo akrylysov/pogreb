@@ -4,7 +4,7 @@ jobs:
   test:
     strategy:
       matrix:
-        go-version: [1.18.x, 1.x]
+        go-version: [1.22.x, 1.x]
         # macos-latest is disabled: its jobs keep failing because GitHub has no macOS runners available.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
