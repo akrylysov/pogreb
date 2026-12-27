@@ -58,10 +58,3 @@ type osLockFile struct {
 	*os.File
 	path string
 }
-
-func (f *osLockFile) Unlock() error {
-	if err := os.Remove(f.path); err != nil {
-		return err
-	}
-	return f.Close()
-}

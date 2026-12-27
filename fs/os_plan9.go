@@ -25,7 +25,7 @@ func createLockFile(name string, perm os.FileMode) (LockFile, bool, error) {
 
 func (f *osLockFile) Unlock() (err error) {
 	if err = f.Close(); err == nil {
-		 err = os.Remove(f.path)
+		err = os.Remove(f.path)
 	}
 	return
 }

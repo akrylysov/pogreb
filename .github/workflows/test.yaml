@@ -20,6 +20,14 @@ jobs:
       env:
         GOARCH: "386"
       run: go build
+    - name: Vet GOOS=plan9
+      if: ${{ matrix.os == 'ubuntu-latest' }}
+      env:
+        GOOS: plan9
+      run: |
+        for arch in 386 amd64 arm; do
+          GOARCH=$arch go vet ./...
+        done
     - name: Test
       run: go test ./... -race -coverprofile=coverage.txt -covermode=atomic
     - name: Upload coverage to Codecov
